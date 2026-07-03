@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ТілДос — практика казахского языка</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card2:#1e222b; --accent:#3ecf8e; --accent2:#2fa876;
+    --text:#eef1f5; --muted:#9aa4b2; --danger:#e5554f; --warn:#e5b04f; --border:#262b35;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-tap-highlight-color:transparent;}
+  #app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+  header{padding:16px 16px 8px;position:sticky;top:0;background:var(--bg);z-index:5;}
+  header h1{font-size:20px;margin:0 0 2px;}
+  header p{margin:0;color:var(--muted);font-size:13px;}
+  nav{display:flex;gap:6px;padding:8px 16px;position:sticky;top:52px;background:var(--bg);z-index:5;}
+  nav button{flex:1;padding:10px 4px;background:var(--card);border:1px solid var(--border);color:var(--muted);
+    border-radius:10px;font-size:13px;cursor:pointer;}
+  nav button.active{background:var(--accent);color:#08130d;border-color:var(--accent);font-weight:600;}
+  main{flex:1;padding:8px 16px 90px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;}
+  textarea,input[type=text],input[type=password]{
+    width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);
+    border-radius:10px;padding:10px 12px;font-size:15px;resize:vertical;font-family:inherit;}
+  textarea{min-height:100px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;
+    border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);
+    font-size:14px;cursor:pointer;font-weight:600;}
+  .btn-primary{background:var(--accent);color:#08130d;border-color:var(--accent);}
+  .btn-primary:disabled{opacity:.5;}
+  .btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .btn-mic{background:var(--card2);}
+  .btn-mic.recording{background:var(--danger);color:#fff;border-color:var(--danger);}
+  .progress{height:6px;background:var(--card2);border-radius:6px;overflow:hidden;margin-bottom:10px;}
+  .progress-fill{height:100%;background:var(--accent);transition:width .3s;}
+  .qmeta{font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;}
+  .qtext{font-size:18px;line-height:1.4;margin-bottom:14px;}
+  .score{display:inline-block;padding:2px 10px;border-radius:20px;font-weight:700;font-size:13px;}
+  .score-5{background:#1d3a2b;color:#4fd58a;} .score-4{background:#1d3a2b;color:#4fd58a;}
+  .score-3{background:#3a361d;color:#e5c94f;} .score-2{background:#3a2a1d;color:#e5924f;}
+  .score-1{background:#3a1d1d;color:#e5554f;}
+  .feedback-box{background:var(--card2);border-radius:10px;padding:12px;margin-top:10px;font-size:14px;line-height:1.5;}
+  .feedback-box b{color:var(--accent);}
+  .hist-item{border-bottom:1px solid var(--border);padding:10px 0;}
+  .hist-item:last-child{border-bottom:none;}
+  .hist-q{font-size:14px;margin-bottom:4px;}
+  .hist-date{font-size:11px;color:var(--muted);}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .stat{background:var(--card2);border-radius:10px;padding:14px;text-align:center;}
+  .stat .num{font-size:26px;font-weight:700;color:var(--accent);}
+  .stat .lbl{font-size:12px;color:var(--muted);margin-top:2px;}
+  .muted{color:var(--muted);font-size:13px;}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:14px;}
+  .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--card2);
+    border:1px solid var(--border);padding:10px 18px;border-radius:20px;font-size:13px;z-index:50;
+    opacity:0;transition:opacity .3s;pointer-events:none;}
+  .toast.show{opacity:1;}
+  .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#08130d;
+    border-radius:50%;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .small-link{font-size:12px;color:var(--accent);text-decoration:underline;cursor:pointer;background:none;border:none;padding:0;}
+  details summary{cursor:pointer;color:var(--muted);font-size:13px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🇰🇿 ТілДос</h1>
+    <p>Практика казахского языка по подкастам</p>
+  </header>
+  <nav>
+    <button data-tab="materials" class="active">Материалы</button>
+    <button data-tab="practice">Практика</button>
+    <button data-tab="history">История</button>
+    <button data-tab="settings">⚙️</button>
+  </nav>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'tildos_data_v1';
+const API_KEY_KEY = 'tildos_api_key';
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { words: [], questions: [], history: [], queue: null, queueIndex: 0 };
+}
+function saveData(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+let state = loadData();
+let currentTab = 'materials';
+let isRecording = false;
+let recognition = null;
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+function switchTab(tab){
+  currentTab = tab;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  render();
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click', ()=>switchTab(b.dataset.tab)));
+
+function render(){
+  const main = document.getElementById('main');
+  if(currentTab==='materials') main.innerHTML = renderMaterials();
+  else if(currentTab==='practice') main.innerHTML = renderPractice();
+  else if(currentTab==='history') main.innerHTML = renderHistory();
+  else if(currentTab==='settings') main.innerHTML = renderSettings();
+  bindTabEvents();
+}
+
+function renderMaterials(){
+  return `
+  <div class="card">
+    <label>Ключевые слова / выражения (по одному на строку)</label>
+    <textarea id="wordsInput" placeholder="бала&#10;достық&#10;қуану">${escapeHtml(state.words.join('\n'))}</textarea>
+  </div>
+  <div class="card">
+    <label>Готовые вопросы на понимание (по одному на строку, необязательно)</label>
+    <textarea id="questionsInput" placeholder="Подкасттың басты кейіпкері кім?">${escapeHtml(state.questions.join('\n'))}</textarea>
+  </div>
+  <button class="btn btn-primary" id="saveMaterialsBtn" style="width:100%">Сохранить материалы</button>
+  `;
+}
+
+function renderPractice(){
+  if(!state.queue || state.queue.length===0){
+    const canBuild = state.words.length || state.questions.length;
+    return `<div class="empty">
+      ${canBuild ? 'Нажмите, чтобы начать новую сессию практики.' : 'Сначала добавьте слова или вопросы во вкладке «Материалы».'}
+    </div>
+    ${canBuild ? '<button class="btn btn-primary" id="startBtn" style="width:100%">Начать практику</button>' : ''}`;
+  }
+  const idx = state.queueIndex;
+  if(idx >= state.queue.length){
+    return `<div class="empty">Сессия завершена! Вы ответили на ${state.queue.length} вопрос(ов).</div>
+    <button class="btn btn-primary" id="startBtn" style="width:100%">Новая сессия</button>`;
+  }
+  const q = state.queue[idx];
+  const pct = Math.round((idx/state.queue.length)*100);
+  return `
+  <div class="progress"><div class="progress-fill" style="width:${pct}%"></div></div>
+  <div class="muted" style="margin-bottom:10px">${idx+1} из ${state.queue.length}</div>
+  <div class="card">
+    <div class="qmeta">${q.type==='comprehension' ? 'Вопрос на понимание' : 'Составьте предложение со словом'}</div>
+    <div class="qtext">${escapeHtml(q.text)}</div>
+    <label>Ваш ответ</label>
+    <textarea id="answerInput" placeholder="Жауабыңызды осында жазыңыз..."></textarea>
+    <div class="btn-row">
+      <button class="btn btn-mic" id="micBtn">🎤 Диктовать</button>
+      <button class="btn" id="skipBtn">Пропустить</button>
+      <button class="btn btn-primary" id="submitBtn" style="flex:1">Отправить на проверку</button>
+    </div>
+    <div id="resultArea"></div>
+  </div>
+  `;
+}
+
+function renderHistory(){
+  const hist = state.history;
+  if(hist.length===0) return `<div class="empty">История пока пуста. Начните практику!</div>`;
+
+  const total = hist.length;
+  const avg = (hist.reduce((s,h)=>s+h.score,0)/total).toFixed(2);
+  const byDay = {};
+  hist.forEach(h=>{
+    const day = h.date.slice(0,10);
+    if(!byDay[day]) byDay[day] = [];
+    byDay[day].push(h.score);
+  });
+  let bestDay = null, bestAvg = -1;
+  Object.entries(byDay).forEach(([day, scores])=>{
+    const a = scores.reduce((s,x)=>s+x,0)/scores.length;
+    if(a>bestAvg){ bestAvg=a; bestDay=day; }
+  });
+  const streak = Object.keys(byDay).length;
+
+  const items = hist.slice().reverse().map(h=>`
+    <div class="hist-item">
+      <div class="hist-q">${escapeHtml(h.question)}</div>
+      <span class="score score-${h.score}">${h.score}/5</span>
+      <span class="hist-date">${new Date(h.date).toLocaleString('ru-RU')}</span>
+    </div>`).join('');
+
+  return `
+  <div class="stat-grid">
+    <div class="stat"><div class="num">${total}</div><div class="lbl">Всего ответов</div></div>
+    <div class="stat"><div class="num">${avg}</div><div class="lbl">Средний балл</div></div>
+    <div class="stat"><div class="num">${streak}</div><div class="lbl">Дней практики</div></div>
+    <div class="stat"><div class="num">${bestDay||'—'}</div><div class="lbl">Лучший день (${bestAvg.toFixed(1)})</div></div>
+  </div>
+  <div class="card">${items}</div>
+  `;
+}
+
+function renderSettings(){
+  const key = localStorage.getItem(API_KEY_KEY) || '';
+  return `
+  <div class="card">
+    <label>Anthropic API ключ (хранится только в этом браузере)</label>
+    <input type="password" id="apiKeyInput" value="${escapeHtml(key)}" placeholder="sk-ant-...">
+    <div class="btn-row">
+      <button class="btn btn-primary" id="saveKeyBtn">Сохранить ключ</button>
+    </div>
+    <p class="muted" style="margin-top:10px">
+      Ключ используется только для прямых запросов из вашего браузера к api.anthropic.com при оценке ответов.
+      Он не отправляется никуда, кроме Anthropic, и хранится в localStorage вашего устройства.
+    </p>
+    <details style="margin-top:8px">
+      <summary>Где взять ключ?</summary>
+      <p class="muted">console.anthropic.com → API Keys → Create Key</p>
+    </details>
+  </div>
+  <div class="card">
+    <button class="btn" id="clearDataBtn" style="width:100%;color:var(--danger)">Очистить все данные приложения</button>
+  </div>
+  `;
+}
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function bindTabEvents(){
+  const saveMaterialsBtn = document.getElementById('saveMaterialsBtn');
+  if(saveMaterialsBtn){
+    saveMaterialsBtn.addEventListener('click', ()=>{
+      state.words = document.getElementById('wordsInput').value.split('\n').map(s=>s.trim()).filter(Boolean);
+      state.questions = document.getElementById('questionsInput').value.split('\n').map(s=>s.trim()).filter(Boolean);
+      saveData();
+      toast('Материалы сохранены');
+    });
+  }
+
+  const startBtn = document.getElementById('startBtn');
+  if(startBtn){
+    startBtn.addEventListener('click', ()=>{
+      const queue = [];
+      state.questions.forEach(q => queue.push({type:'comprehension', text:q}));
+      state.words.forEach(w => queue.push({type:'sentence', text:`Құрастырыңыз сөйлем «${w}» сөзімен`, word:w}));
+      if(queue.length===0){ toast('Добавьте материалы сначала'); return; }
+      state.queue = queue;
+      state.queueIndex = 0;
+      saveData();
+      render();
+    });
+  }
+
+  const skipBtn = document.getElementById('skipBtn');
+  if(skipBtn){
+    skipBtn.addEventListener('click', ()=>{
+      stopRecording();
+      state.queueIndex++;
+      saveData();
+      render();
+    });
+  }
+
+  const submitBtn = document.getElementById('submitBtn');
+  if(submitBtn){
+    submitBtn.addEventListener('click', handleSubmit);
+  }
+
+  const micBtn = document.getElementById('micBtn');
+  if(micBtn){
+    micBtn.addEventListener('click', toggleMic);
+  }
+
+  const saveKeyBtn = document.getElementById('saveKeyBtn');
+  if(saveKeyBtn){
+    saveKeyBtn.addEventListener('click', ()=>{
+      const val = document.getElementById('apiKeyInput').value.trim();
+      localStorage.setItem(API_KEY_KEY, val);
+      toast('Ключ сохранён');
+    });
+  }
+
+  const clearDataBtn = document.getElementById('clearDataBtn');
+  if(clearDataBtn){
+    clearDataBtn.addEventListener('click', ()=>{
+      if(confirm('Удалить все материалы и историю без возможности восстановления?')){
+        localStorage.removeItem(STORAGE_KEY);
+        state = loadData();
+        toast('Данные очищены');
+        render();
+      }
+    });
+  }
+}
+
+function toggleMic(){
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SpeechRecognition){
+    toast('Голосовой ввод не поддерживается этим браузером');
+    return;
+  }
+  if(isRecording){ stopRecording(); return; }
+  recognition = new SpeechRecognition();
+  recognition.lang = 'kk-KZ';
+  recognition.interimResults = false;
+  recognition.continuous = true;
+  const answerInput = document.getElementById('answerInput');
+  recognition.onresult = (e)=>{
+    let transcript = '';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      transcript += e.results[i][0].transcript;
+    }
+    answerInput.value = (answerInput.value + ' ' + transcript).trim();
+  };
+  recognition.onerror = ()=>{ stopRecording(); };
+  recognition.onend = ()=>{ if(isRecording){ try{ recognition.start(); }catch(e){} } };
+  recognition.start();
+  isRecording = true;
+  document.getElementById('micBtn').classList.add('recording');
+  document.getElementById('micBtn').textContent = '⏹ Стоп';
+}
+function stopRecording(){
+  isRecording = false;
+  if(recognition){ try{ recognition.stop(); }catch(e){} }
+  const micBtn = document.getElementById('micBtn');
+  if(micBtn){ micBtn.classList.remove('recording'); micBtn.textContent = '🎤 Диктовать'; }
+}
+
+async function handleSubmit(){
+  const answerInput = document.getElementById('answerInput');
+  const answer = answerInput.value.trim();
+  if(!answer){ toast('Введите или надиктуйте ответ'); return; }
+  const apiKey = localStorage.getItem(API_KEY_KEY);
+  if(!apiKey){ toast('Сначала добавьте API ключ в настройках ⚙️'); switchTab('settings'); return; }
+
+  stopRecording();
+  const submitBtn = document.getElementById('submitBtn');
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<span class="spinner"></span> Проверка...';
+
+  const q = state.queue[state.queueIndex];
+  try{
+    const result = await evaluateAnswer(apiKey, q, answer);
+    state.history.push({
+      date: new Date().toISOString(),
+      question: q.text,
+      answer, score: result.score,
+      feedback: result.feedback,
+      corrected: result.corrected
+    });
+    saveData();
+    document.getElementById('resultArea').innerHTML = `
+      <div class="feedback-box">
+        <span class="score score-${result.score}">${result.score}/5</span>
+        <div style="margin-top:8px"><b>Разбор:</b> ${escapeHtml(result.feedback)}</div>
+        <div style="margin-top:8px"><b>Более естественный вариант:</b> ${escapeHtml(result.corrected)}</div>
+      </div>
+      <button class="btn btn-primary" id="nextBtn" style="width:100%;margin-top:10px">Следующий вопрос →</button>
+    `;
+    document.getElementById('nextBtn').addEventListener('click', ()=>{
+      state.queueIndex++;
+      saveData();
+      render();
+    });
+  }catch(err){
+    toast('Ошибка: ' + err.message);
+  }finally{
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Отправить на проверку';
+  }
+}
+
+async function evaluateAnswer(apiKey, question, answer){
+  const wordsList = state.words.join(', ');
+  const sysPrompt = `Ты — опытный преподаватель казахского языка. Оценивай ответы продвинутого ученика (свободно понимает казахский, оттачивает нюансы: падежи, стилистика, естественность).
+Контекст: ответ мог быть надиктован голосом, поэтому НЕ штрафуй за опечатки, вызванные распознаванием речи (похожие по звучанию слова, отсутствие знаков препинания).
+Актуальный список слов из материалов ученика: ${wordsList || '(не задан)'}.
+Верни ТОЛЬКО валидный JSON без markdown-разметки в формате:
+{"score": <целое число 1-5>, "feedback": "<разбор ошибок на русском языке: грамматика, лексика, естественность>", "corrected": "<пример более естественного варианта ответа на казахском>"}`;
+
+  const userPrompt = `Вопрос: ${question.text}\nОтвет ученика: ${answer}`;
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 700,
+      system: sysPrompt,
+      messages: [{ role: 'user', content: userPrompt }]
+    })
+  });
+
+  if(!resp.ok){
+    const errText = await resp.text();
+    throw new Error(`API (${resp.status}): ${errText.slice(0,150)}`);
+  }
+  const data = await resp.json();
+  const text = data.content?.[0]?.text || '{}';
+  const cleaned = text.trim().replace(/^```json\s*/i,'').replace(/^```\s*/,'').replace(/```$/,'');
+  let parsed;
+  try{ parsed = JSON.parse(cleaned); }
+  catch(e){ throw new Error('Не удалось разобрать ответ ИИ'); }
+  parsed.score = Math.max(1, Math.min(5, parseInt(parsed.score,10) || 3));
+  return parsed;
+}
+
+render();
+</script>
+</body>
+</html>
